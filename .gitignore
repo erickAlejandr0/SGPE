@@ -18,3 +18,7 @@ appsettings.Production.json
 # SO / editores
 .DS_Store
 .idea/
+
+# Playwright
+playwright-report/
+test-results/

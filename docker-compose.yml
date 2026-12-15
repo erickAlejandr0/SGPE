@@ -1,5 +1,6 @@
-# Solo para desarrollo local: levanta un PostgreSQL en el puerto 5432.
-#   docker compose up -d
+# Desarrollo local y pruebas e2e.
+#   docker compose up -d                       -> solo PostgreSQL (localhost:5432)
+#   docker compose --profile full up -d --build -> PostgreSQL + app completa (http://localhost:8080)
 services:
   db:
     image: postgres:17-alpine
@@ -11,5 +12,24 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sgpe"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    profiles: ["full"]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Database=sgpe;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}
+      Jwt__Key: clave-solo-para-desarrollo-local-no-usar-en-produccion-0123456789
+      Seed__Demo: "true"
+    ports:
+      - "8080:8080"
+
 volumes:
   pgdata:

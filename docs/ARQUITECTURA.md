@@ -35,11 +35,13 @@ La dependencia siempre apunta hacia adentro: el dominio no conoce a nadie.
 | `Sgpe.Infrastructure` | Implementa los puertos: `AppDbContext` (EF Core + Npgsql), configuraciones por entidad, migraciones, BCrypt, emisión de JWT | Application |
 | `Sgpe.Api` | Composition root: controladores delgados, autenticación JWT, rate limiting, manejo global de errores, hosting del frontend | Application, Infrastructure |
 | `Sgpe.Application.Tests` | Pruebas xUnit de servicios sobre SQLite en memoria | — |
+| `Sgpe.Api.Tests` | Pruebas de integración: la API real contra PostgreSQL efímero (Testcontainers) | Api |
 
 ### Decisiones
 - **Controladores delgados**: solo traducen HTTP ↔ servicio. Las reglas viven en `Application`.
 - **Errores**: los servicios lanzan `NotFoundException`, `ConflictException`, `BusinessRuleException` o `UnauthorizedAppException`; `GlobalExceptionHandler` los convierte en `ProblemDetails` (404/409/400/401).
 - **Multi-tenant por psicólogo**: cada método de servicio recibe el `psicologoId` del JWT y filtra por él, de modo que un psicólogo nunca ve datos de otro.
+- **Choques de horario**: `CitaService` rechaza (409) una cita no cancelada que se traslape con otra del mismo psicólogo; las canceladas no bloquean y las consecutivas sin traslape se permiten.
 - **Fechas**: las citas se guardan y viajan en UTC; el navegador las muestra en su zona horaria.
 - **Paquetes**: versiones centralizadas en `backend/Directory.Packages.props`.
 - **Migraciones**: viven en `Infrastructure/Persistence/Migrations` y se aplican al arrancar.
@@ -51,15 +53,24 @@ frontend/src/
 ├── app/            enrutado y rutas protegidas
 ├── features/
 │   ├── auth/       AuthContext, LoginPage, api, types
-│   ├── pacientes/  PacientesPage, api, types
-│   ├── citas/      CitasPage, api, types
+│   ├── pacientes/  PacientesPage, PacienteFichaPage, PacienteFormModal, api, types
+│   ├── citas/      CitasPage, CalendarioPage, CitaFormModal, api, types
 │   └── dashboard/  DashboardPage, api, types
 └── shared/
     ├── api/        cliente HTTP (token, errores, 401)
     ├── components/ Layout, Modal
-    └── lib/        utilidades de fechas
+    └── lib/        fechas y utilidades puras del calendario (semana.ts)
 ```
 
 Cada feature agrupa su pantalla, sus llamadas a la API y sus tipos. Las features pueden usar `shared/`,
 y solo `citas`/`dashboard` dependen de otra feature (pacientes y citas) de forma explícita.
 El alias `@/` apunta a `src/`.
+
+## Estrategia de pruebas
+
+| Nivel | Herramienta | Qué cubre |
+|---|---|---|
+| Unitarias (backend) | xUnit + SQLite en memoria | Reglas de negocio de los servicios: aislamiento entre psicólogos, choques de horario, cascada, resumen |
+| Integración (backend) | xUnit + `WebApplicationFactory` + Testcontainers | HTTP real: autenticación, códigos de estado, serialización, migraciones sobre PostgreSQL |
+| Unitarias (frontend) | Vitest + Testing Library | Cliente HTTP, utilidades del calendario, formularios y páginas con la API simulada |
+| End-to-end | Playwright | Flujo completo en el navegador contra la app dockerizada |

@@ -1,6 +1,9 @@
 # SGPE · Sistema de Gestión de Pacientes
 
-Aplicación full-stack para psicólogos: pacientes, citas y notas de sesión.
+Aplicación full-stack para psicólogos: pacientes, citas, calendario semanal y historial de sesiones.
+
+**Funcionalidades:** login/registro con JWT · resumen del día · CRUD de pacientes con ficha e historial de sesiones ·
+agenda de citas con **detección de choques de horario** · **calendario semanal** (clic para agendar, clic para editar) · notas de sesión.
 
 | Capa | Tecnología |
 |---|---|
@@ -18,10 +21,11 @@ Aplicación full-stack para psicólogos: pacientes, citas y notas de sesión.
 │   │   ├── Sgpe.Application/     casos de uso, DTOs, interfaces
 │   │   ├── Sgpe.Infrastructure/  EF Core, migraciones, JWT, BCrypt
 │   │   └── Sgpe.Api/             controllers, middleware, Program.cs
-│   ├── tests/Sgpe.Application.Tests/
+│   ├── tests/Sgpe.Application.Tests/   unitarias (SQLite en memoria)
+│   ├── tests/Sgpe.Api.Tests/           integración (API real + PostgreSQL en Testcontainers)
 │   ├── Sgpe.slnx
 │   └── Directory.Packages.props  versiones centralizadas
-├── frontend/                     SPA React (features/ + shared/)
+├── frontend/                     SPA React (features/ + shared/) · Vitest · e2e/ (Playwright)
 ├── docs/ARQUITECTURA.md          diagramas y decisiones
 ├── .github/workflows/ci.yml      build + tests + lint
 ├── Dockerfile                    imagen única (API + frontend)
@@ -44,10 +48,14 @@ cd frontend && npm install && npm run dev                     # Web en http://lo
 En desarrollo se crea el usuario demo: `demo@sgpe.com` / `Demo1234!`.
 
 ### Pruebas
-```bash
-dotnet test backend/Sgpe.slnx      # backend
-cd frontend && npm run lint && npm run build
-```
+| Nivel | Comando | Requiere |
+|---|---|---|
+| Backend unitarias + integración | `dotnet test backend/Sgpe.slnx` | Docker (las de integración levantan PostgreSQL con Testcontainers) |
+| Frontend (Vitest + Testing Library) | `cd frontend && npm test` | — |
+| End-to-end (Playwright) | `docker compose --profile full up -d --build` y luego `cd frontend && npm run e2e` | Docker, `npx playwright install chromium` la primera vez |
+
+`docker compose --profile full up` levanta PostgreSQL y la app completa en <http://localhost:8080>.
+El CI de GitHub ejecuta los tres niveles, además del lint y el build.
 
 ### Migraciones (EF Core)
 Se aplican solas al arrancar. Tras cambiar una entidad:
