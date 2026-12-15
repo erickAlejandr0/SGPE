@@ -17,6 +17,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // valores), por eso se usan variables de entorno.
         Environment.SetEnvironmentVariable("ConnectionStrings__Default", _pg.GetConnectionString());
         Environment.SetEnvironmentVariable("Jwt__Key", "clave-de-pruebas-de-integracion-0123456789-abcdef");
+        Environment.SetEnvironmentVariable("Expedientes__Key", "clave-expedientes-pruebas-integracion-0123456789");
+        Environment.SetEnvironmentVariable("RateLimit__AuthPorMinuto", "1000"); // cada prueba registra su propio usuario
         Environment.SetEnvironmentVariable("Seed__Demo", "false");
     }
 

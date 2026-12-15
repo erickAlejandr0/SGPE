@@ -9,6 +9,10 @@ public interface IAppDbContext
     DbSet<Psicologo> Psicologos { get; }
     DbSet<Paciente> Pacientes { get; }
     DbSet<Cita> Citas { get; }
+    DbSet<Expediente> Expedientes { get; }
+    DbSet<EntradaClinica> Entradas { get; }
+    DbSet<EntradaVersion> Versiones { get; }
+    DbSet<AccesoExpediente> Accesos { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

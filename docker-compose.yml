@@ -27,6 +27,7 @@ services:
     environment:
       ConnectionStrings__Default: Host=db;Database=sgpe;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}
       Jwt__Key: clave-solo-para-desarrollo-local-no-usar-en-produccion-0123456789
+      Expedientes__Key: clave-solo-para-desarrollo-local-expedientes-0123456789
       Seed__Demo: "true"
     ports:
       - "8080:8080"

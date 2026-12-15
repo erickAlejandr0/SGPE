@@ -24,7 +24,13 @@ public static class DependencyInjection
             throw new InvalidOperationException("Jwt:Key debe tener al menos 32 caracteres (variable Jwt__Key).");
         services.Configure<JwtOptions>(config.GetSection(JwtOptions.Seccion));
 
+        var exp = config.GetSection(ExpedienteOptions.Seccion).Get<ExpedienteOptions>() ?? new ExpedienteOptions();
+        if (exp.Key.Length < 32)
+            throw new InvalidOperationException("Expedientes:Key debe tener al menos 32 caracteres (variable Expedientes__Key).");
+        services.Configure<ExpedienteOptions>(config.GetSection(ExpedienteOptions.Seccion));
+
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddSingleton<ICifradorExpediente, AesGcmCifrador>();
         services.AddSingleton<ITokenService, JwtTokenService>();
         return services;
     }

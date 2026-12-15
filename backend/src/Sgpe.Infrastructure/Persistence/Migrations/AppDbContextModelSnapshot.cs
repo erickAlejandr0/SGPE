@@ -22,6 +22,38 @@ namespace Sgpe.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Sgpe.Domain.Entities.AccesoExpediente", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int?>("EntradaId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PacienteId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PsicologoId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PsicologoId", "Fecha");
+
+                    b.ToTable("Accesos");
+                });
+
             modelBuilder.Entity("Sgpe.Domain.Entities.Cita", b =>
                 {
                     b.Property<int>("Id")
@@ -58,6 +90,136 @@ namespace Sgpe.Infrastructure.Persistence.Migrations
                     b.HasIndex("PsicologoId", "Inicio");
 
                     b.ToTable("Citas");
+                });
+
+            modelBuilder.Entity("Sgpe.Domain.Entities.EntradaClinica", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AnuladaEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CitaId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("ExpedienteId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("FirmadaEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MotivoAnulacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("PsicologoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("VersionActual")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CitaId");
+
+                    b.HasIndex("ExpedienteId");
+
+                    b.HasIndex("PsicologoId", "ExpedienteId");
+
+                    b.ToTable("Entradas");
+                });
+
+            modelBuilder.Entity("Sgpe.Domain.Entities.EntradaVersion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AutorId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ContenidoCifrado")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("EntradaId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("HashAnterior")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntradaId", "Numero")
+                        .IsUnique();
+
+                    b.ToTable("Versiones");
+                });
+
+            modelBuilder.Entity("Sgpe.Domain.Entities.Expediente", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PacienteId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PsicologoId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PacienteId")
+                        .IsUnique();
+
+                    b.HasIndex("PsicologoId");
+
+                    b.ToTable("Expedientes");
                 });
 
             modelBuilder.Entity("Sgpe.Domain.Entities.Paciente", b =>
@@ -162,6 +324,54 @@ namespace Sgpe.Infrastructure.Persistence.Migrations
                     b.Navigation("Psicologo");
                 });
 
+            modelBuilder.Entity("Sgpe.Domain.Entities.EntradaClinica", b =>
+                {
+                    b.HasOne("Sgpe.Domain.Entities.Cita", "Cita")
+                        .WithMany()
+                        .HasForeignKey("CitaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Sgpe.Domain.Entities.Expediente", "Expediente")
+                        .WithMany("Entradas")
+                        .HasForeignKey("ExpedienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cita");
+
+                    b.Navigation("Expediente");
+                });
+
+            modelBuilder.Entity("Sgpe.Domain.Entities.EntradaVersion", b =>
+                {
+                    b.HasOne("Sgpe.Domain.Entities.EntradaClinica", "Entrada")
+                        .WithMany("Versiones")
+                        .HasForeignKey("EntradaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Entrada");
+                });
+
+            modelBuilder.Entity("Sgpe.Domain.Entities.Expediente", b =>
+                {
+                    b.HasOne("Sgpe.Domain.Entities.Paciente", "Paciente")
+                        .WithOne()
+                        .HasForeignKey("Sgpe.Domain.Entities.Expediente", "PacienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sgpe.Domain.Entities.Psicologo", "Psicologo")
+                        .WithMany()
+                        .HasForeignKey("PsicologoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Paciente");
+
+                    b.Navigation("Psicologo");
+                });
+
             modelBuilder.Entity("Sgpe.Domain.Entities.Paciente", b =>
                 {
                     b.HasOne("Sgpe.Domain.Entities.Psicologo", "Psicologo")
@@ -171,6 +381,16 @@ namespace Sgpe.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Psicologo");
+                });
+
+            modelBuilder.Entity("Sgpe.Domain.Entities.EntradaClinica", b =>
+                {
+                    b.Navigation("Versiones");
+                });
+
+            modelBuilder.Entity("Sgpe.Domain.Entities.Expediente", b =>
+                {
+                    b.Navigation("Entradas");
                 });
 
             modelBuilder.Entity("Sgpe.Domain.Entities.Paciente", b =>

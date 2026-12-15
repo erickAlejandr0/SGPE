@@ -11,5 +11,7 @@ services:
         sync: false            # la pides tú en el panel de Render (URL de Neon)
       - key: Jwt__Key
         generateValue: true    # Render genera una clave aleatoria segura
+      - key: Expedientes__Key
+        generateValue: true    # cifra el contenido de los expedientes; NO la cambies luego o se pierde el acceso a lo ya guardado
       - key: Seed__Demo
         value: "true"          # crea el usuario demo; ponlo en "false" para producción real

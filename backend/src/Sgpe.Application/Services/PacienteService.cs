@@ -72,6 +72,8 @@ public class PacienteService(IAppDbContext db) : IPacienteService
     public async Task EliminarAsync(int psicologoId, int id, CancellationToken ct = default)
     {
         var p = await BuscarAsync(psicologoId, id, ct) ?? throw new NotFoundException("El paciente no existe.");
+        if (await db.Expedientes.AnyAsync(x => x.PacienteId == id, ct))
+            throw new ConflictException("El paciente tiene expediente clínico y no puede eliminarse; márcalo como inactivo.");
         db.Pacientes.Remove(p); // sus citas se eliminan en cascada
         await db.SaveChangesAsync(ct);
     }
