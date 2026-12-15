@@ -2,7 +2,14 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext'
 import CambiarPasswordPage from '@/features/auth/CambiarPasswordPage'
 import LoginPage from '@/features/auth/LoginPage'
+import AuditoriaPage from '@/features/admin/AuditoriaPage'
+import CasoAdminPage from '@/features/admin/CasoAdminPage'
+import CasosAdminPage from '@/features/admin/CasosAdminPage'
+import PacientesAdminPage from '@/features/admin/PacientesAdminPage'
 import PersonalPage from '@/features/admin/PersonalPage'
+import ResumenAdminPage from '@/features/admin/ResumenAdminPage'
+import CasoDetallePage from '@/features/casos/CasoDetallePage'
+import MisCasosPage from '@/features/casos/MisCasosPage'
 import CalendarioPage from '@/features/citas/CalendarioPage'
 import CitasPage from '@/features/citas/CitasPage'
 import DashboardPage from '@/features/dashboard/DashboardPage'
@@ -22,7 +29,7 @@ function Protegida() {
 /** Área clínica: solo cuentas con rol de psicólogo. */
 function SoloPsicologo() {
   const { esPsicologo } = useAuth()
-  return esPsicologo ? <Outlet /> : <Navigate to="/admin/personal" replace />
+  return esPsicologo ? <Outlet /> : <Navigate to="/admin" replace />
 }
 
 /** Área de administración: solo cuentas con rol de administración. */
@@ -44,9 +51,16 @@ export default function App() {
             <Route path="pacientes/:id" element={<PacienteFichaPage />} />
             <Route path="calendario" element={<CalendarioPage />} />
             <Route path="citas" element={<CitasPage />} />
+            <Route path="casos" element={<MisCasosPage />} />
+            <Route path="casos/:id" element={<CasoDetallePage />} />
           </Route>
           <Route path="admin" element={<SoloAdmin />}>
+            <Route index element={<ResumenAdminPage />} />
+            <Route path="casos" element={<CasosAdminPage />} />
+            <Route path="casos/:id" element={<CasoAdminPage />} />
             <Route path="personal" element={<PersonalPage />} />
+            <Route path="pacientes" element={<PacientesAdminPage />} />
+            <Route path="auditoria" element={<AuditoriaPage />} />
           </Route>
         </Route>
       </Route>

@@ -29,3 +29,30 @@ export interface Evento {
   detalle: string | null
   ip: string | null
 }
+
+export interface ResumenAdmin {
+  personalActivo: number
+  psicologosActivos: number
+  totalPacientes: number
+  casosAbiertos: number
+  casosAbiertosPorUrgencia: Record<string, number>
+  casosSinMovimiento: number
+  diasSinMovimiento: number
+  eventosUltimas24h: number
+}
+
+export interface PacienteAdmin {
+  id: number
+  nombre: string
+  apellido: string
+  activo: boolean
+  psicologoId: number
+  psicologoNombre: string
+  creadoEn: string
+  casosAbiertos: number
+}
+
+export interface PaginaAuditoria {
+  items: Evento[]
+  siguiente: number | null
+}

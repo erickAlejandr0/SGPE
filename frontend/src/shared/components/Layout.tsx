@@ -27,6 +27,9 @@ export default function Layout() {
               <NavLink to="/citas" className={link}>
                 Citas
               </NavLink>
+              <NavLink to="/casos" className={link}>
+                Mis casos
+              </NavLink>
             </nav>
           )}
           {esAdmin && (
@@ -35,8 +38,20 @@ export default function Layout() {
               className={`flex items-center gap-1 ${esPsicologo ? 'border-l border-slate-200 pl-3' : ''}`}
             >
               <span className="mr-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">Administración</span>
+              <NavLink to="/admin" end className={link}>
+                Resumen
+              </NavLink>
+              <NavLink to="/admin/casos" className={link}>
+                Casos
+              </NavLink>
               <NavLink to="/admin/personal" className={link}>
                 Personal
+              </NavLink>
+              <NavLink to="/admin/pacientes" className={link}>
+                Pacientes
+              </NavLink>
+              <NavLink to="/admin/auditoria" className={link}>
+                Auditoría
               </NavLink>
             </nav>
           )}
