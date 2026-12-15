@@ -13,5 +13,9 @@ services:
         generateValue: true    # Render genera una clave aleatoria segura
       - key: Expedientes__Key
         generateValue: true    # cifra el contenido de los expedientes; NO la cambies luego o se pierde el acceso a lo ya guardado
+      - key: Admin__Email
+        sync: false            # correo de la directora (cuenta inicial con rol de administración); se crea solo si no existe
+      - key: Admin__Password
+        sync: false            # contraseña temporal de la directora (≥ 10 caracteres): se le obliga a cambiarla al entrar
       - key: Seed__Demo
-        value: "true"          # crea el usuario demo; ponlo en "false" para producción real
+        value: "true"          # crea el usuario demo (psicólogo + administrador); ponlo en "false" para producción real

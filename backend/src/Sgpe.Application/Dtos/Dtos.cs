@@ -8,12 +8,14 @@ public record LoginRequest(
     [Required, EmailAddress] string Email,
     [Required] string Password);
 
-public record RegisterRequest(
-    [Required, StringLength(120, MinimumLength = 2)] string Nombre,
-    [Required, EmailAddress, StringLength(200)] string Email,
-    [Required, StringLength(100, MinimumLength = 8)] string Password);
+public record PsicologoDto(int Id, string Nombre, string Email, string[] Roles, bool DebeCambiarPassword)
+{
+    public static PsicologoDto De(Psicologo p) => new(p.Id, p.Nombre, p.Email, p.Roles.Nombres(), p.DebeCambiarPassword);
+}
 
-public record PsicologoDto(int Id, string Nombre, string Email);
+public record CambiarPasswordRequest(
+    [Required] string Actual,
+    [Required, StringLength(100, MinimumLength = 10)] string Nueva);
 public record AuthResponse(string Token, DateTime ExpiraEn, PsicologoDto Psicologo);
 
 // ---- Pacientes ----

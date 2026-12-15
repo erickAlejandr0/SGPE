@@ -45,4 +45,37 @@ public class InfrastructureTests
         Assert.Equal("42", token.Claims.First(c => c.Type == ClaimTypes.NameIdentifier || c.Type == "nameid").Value);
         Assert.InRange((r.ExpiraEn - DateTime.UtcNow).TotalMinutes, 118, 121);
     }
+
+    [Fact]
+    public void Jwt_lleva_un_claim_por_rol_y_la_marca_de_cambio_de_clave_pendiente()
+    {
+        var svc = new JwtTokenService(Options.Create(new JwtOptions { Key = new string('k', 40) }), TimeProvider.System);
+
+        var dir = new JwtSecurityTokenHandler().ReadJwtToken(svc.Crear(
+            new Psicologo { Id = 1, Nombre = "D", Email = "d@d.com", Roles = Rol.Psicologo | Rol.Admin, DebeCambiarPassword = true }).Token);
+        var normal = new JwtSecurityTokenHandler().ReadJwtToken(svc.Crear(
+            new Psicologo { Id = 2, Nombre = "P", Email = "p@p.com" }).Token);
+
+        Assert.Equal(["Psicologo", "Admin"], dir.Claims.Where(c => c.Type is "role" or ClaimTypes.Role).Select(c => c.Value));
+        Assert.Contains(dir.Claims, c => c.Type == "cpw" && c.Value == "1");
+        Assert.Equal(["Psicologo"], normal.Claims.Where(c => c.Type is "role" or ClaimTypes.Role).Select(c => c.Value));
+        Assert.DoesNotContain(normal.Claims, c => c.Type == "cpw");
+    }
+
+    [Fact]
+    public void El_generador_de_contrasenas_temporales_produce_claves_largas_variadas_y_sin_caracteres_ambiguos()
+    {
+        var g = new PasswordGenerator();
+        var claves = Enumerable.Range(0, 200).Select(_ => g.Generar()).ToList();
+
+        Assert.All(claves, c =>
+        {
+            Assert.Equal(16, c.Length);
+            Assert.Contains(c, char.IsUpper);
+            Assert.Contains(c, char.IsLower);
+            Assert.Contains(c, char.IsDigit);
+            Assert.DoesNotContain(c, ch => "0O1lI".Contains(ch));
+        });
+        Assert.Equal(200, claves.Distinct().Count());
+    }
 }

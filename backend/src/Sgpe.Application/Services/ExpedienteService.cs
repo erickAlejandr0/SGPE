@@ -27,7 +27,7 @@ public interface IExpedienteService
 /// Expediente clínico con versiones inmutables: una entrada firmada nunca se modifica, cada corrección
 /// agrega una versión nueva (con motivo) encadenada por hash a la anterior. No existe el borrado.
 /// </summary>
-public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, TimeProvider reloj) : IExpedienteService
+public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, IAuditoria auditoria, TimeProvider reloj) : IExpedienteService
 {
     private record Contenido(string Titulo, string Texto);
 
@@ -123,12 +123,10 @@ public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, T
         }
     }
 
-    private async Task RegistrarAccesoAsync(int psicologoId, int pacienteId, int? entradaId, string accion, CancellationToken ct)
+    /// <summary>Registra una lectura (solo existe el evento, no hay otro cambio que lo guarde).</summary>
+    private async Task RegistrarLecturaAsync(int psicologoId, string accion, string entidadTipo, int entidadId, CancellationToken ct)
     {
-        db.Accesos.Add(new AccesoExpediente
-        {
-            PsicologoId = psicologoId, PacienteId = pacienteId, EntradaId = entradaId, Accion = accion, Fecha = Ahora()
-        });
+        auditoria.Registrar(psicologoId, accion, entidadTipo, entidadId);
         await db.SaveChangesAsync(ct);
     }
 
@@ -152,7 +150,7 @@ public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, T
             .Select(f => ToDto(f.Entrada, pacienteId, f.Version))
             .ToList();
 
-        await RegistrarAccesoAsync(psicologoId, pacienteId, null, "ver_expediente", ct);
+        await RegistrarLecturaAsync(psicologoId, "ver_expediente", "Paciente", pacienteId, ct);
         return new ExpedienteDto(pacienteId, entradas);
     }
 
@@ -185,6 +183,8 @@ public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, T
         db.Entradas.Add(entrada);
         await db.SaveChangesAsync(ct);
 
+        auditoria.Registrar(psicologoId, "crear_entrada", "Entrada", entrada.Id, entrada.Tipo.ToString());
+        await db.SaveChangesAsync(ct);
         return ToDto(entrada);
     }
 
@@ -192,7 +192,7 @@ public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, T
     {
         var e = await CargarAsync(psicologoId, id, ct);
         var dto = ToDto(e);
-        await RegistrarAccesoAsync(psicologoId, e.Expediente!.PacienteId, e.Id, "ver_entrada", ct);
+        await RegistrarLecturaAsync(psicologoId, "ver_entrada", "Entrada", e.Id, ct);
         return dto;
     }
 
@@ -221,6 +221,7 @@ public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, T
 
             e.Versiones.Add(NuevaVersion(e.VersionActual + 1, contenido, motivo, psicologoId, actual.Hash));
             e.VersionActual++;
+            auditoria.Registrar(psicologoId, "corregir_entrada", "Entrada", e.Id, $"versión {e.VersionActual}");
         }
 
         e.Revision++;
@@ -240,6 +241,7 @@ public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, T
         e.Estado = EstadoEntrada.Firmada;
         e.FirmadaEn = Ahora();
         e.Revision++;
+        auditoria.Registrar(psicologoId, "firmar_entrada", "Entrada", e.Id);
         await GuardarAsync(ct);
         return ToDto(e);
     }
@@ -257,6 +259,7 @@ public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, T
         e.AnuladaEn = Ahora();
         e.MotivoAnulacion = motivo;
         e.Revision++;
+        auditoria.Registrar(psicologoId, "anular_entrada", "Entrada", e.Id);
         await GuardarAsync(ct);
         return ToDto(e);
     }
@@ -265,7 +268,7 @@ public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, T
     {
         var e = await CargarAsync(psicologoId, id, ct);
         var lista = e.Versiones.OrderBy(v => v.Numero).Select(ToDto).ToList();
-        await RegistrarAccesoAsync(psicologoId, e.Expediente!.PacienteId, e.Id, "ver_versiones", ct);
+        await RegistrarLecturaAsync(psicologoId, "ver_versiones", "Entrada", e.Id, ct);
         return lista;
     }
 
@@ -275,7 +278,7 @@ public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, T
         var v = e.Versiones.FirstOrDefault(x => x.Numero == numero)
                 ?? throw new NotFoundException("La versión no existe.");
         var dto = ToDto(v);
-        await RegistrarAccesoAsync(psicologoId, e.Expediente!.PacienteId, e.Id, "ver_versiones", ct);
+        await RegistrarLecturaAsync(psicologoId, "ver_versiones", "Entrada", e.Id, ct);
         return dto;
     }
 
@@ -296,6 +299,7 @@ public class ExpedienteService(IAppDbContext db, ICifradorExpediente cifrador, T
         e.Versiones.Add(NuevaVersion(e.VersionActual + 1, Leer(origen), motivo, psicologoId, Vigente(e).Hash));
         e.VersionActual++;
         e.Revision++;
+        auditoria.Registrar(psicologoId, "restaurar_version", "Entrada", e.Id, $"versión {numero} → {e.VersionActual}");
         await GuardarAsync(ct);
         return ToDto(e);
     }

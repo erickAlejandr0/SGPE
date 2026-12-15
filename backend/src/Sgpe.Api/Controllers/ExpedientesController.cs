@@ -6,7 +6,7 @@ using Sgpe.Application.Services;
 namespace Sgpe.Api.Controllers;
 
 /// <summary>Expediente clínico. No hay DELETE: las entradas se anulan, nunca se borran.</summary>
-[Route("api"), Authorize]
+[Route("api"), Authorize(Roles = Politicas.Psicologo)]
 public class ExpedientesController(IExpedienteService expedientes) : ApiControllerBase
 {
     [HttpGet("pacientes/{pacienteId:int}/expediente")]

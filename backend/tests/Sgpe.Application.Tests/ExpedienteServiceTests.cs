@@ -21,7 +21,7 @@ public class ExpedienteServiceTests : IDisposable
 
     public ExpedienteServiceTests()
     {
-        _svc = new ExpedienteService(_t.Db, NuevoCifrador(), new RelojFijo(new DateTime(2026, 6, 1, 15, 0, 0, DateTimeKind.Utc)));
+        _svc = new ExpedienteService(_t.Db, NuevoCifrador(), _t.Auditoria, new RelojFijo(new DateTime(2026, 6, 1, 15, 0, 0, DateTimeKind.Utc)));
         _psi = _t.NuevoPsicologo();
         _pac = _t.NuevoPaciente(_psi);
     }
@@ -309,22 +309,38 @@ public class ExpedienteServiceTests : IDisposable
     // ---------- Auditoría y borrado ----------
 
     [Fact]
-    public async Task Las_lecturas_quedan_registradas_y_las_escrituras_no_se_duplican_alli()
+    public async Task Las_lecturas_quedan_registradas_en_la_auditoria()
     {
         var e = await CrearAsync();
         await _svc.ObtenerExpedienteAsync(_psi.Id, _pac.Id);
         await _svc.ObtenerEntradaAsync(_psi.Id, e.Id);
         await _svc.ListarVersionesAsync(_psi.Id, e.Id);
 
-        var acciones = await _t.Db.Accesos.OrderBy(a => a.Id).Select(a => a.Accion).ToListAsync();
-        Assert.Equal(["ver_expediente", "ver_entrada", "ver_versiones"], acciones);
+        var acciones = await _t.Db.EventosAuditoria.OrderBy(a => a.Id).Select(a => a.Accion).ToListAsync();
+        Assert.Equal(["crear_entrada", "ver_expediente", "ver_entrada", "ver_versiones"], acciones);
+    }
+
+    [Fact]
+    public async Task Firmar_corregir_restaurar_y_anular_quedan_auditados_sin_contenido_clinico()
+    {
+        var e = await CrearFirmadaAsync();
+        var v2 = await CorregirAsync(e, "Texto secreto corregido");
+        var v3 = await _svc.RestaurarAsync(_psi.Id, e.Id, 1, new RestaurarRequest(v2.Revision, null));
+        await _svc.AnularAsync(_psi.Id, e.Id, new AnularRequest("Error", v3.Revision));
+
+        var eventos = await _t.Db.EventosAuditoria.OrderBy(a => a.Id).ToListAsync();
+        Assert.Equal(["crear_entrada", "firmar_entrada", "corregir_entrada", "restaurar_version", "anular_entrada"],
+            eventos.Select(a => a.Accion));
+        Assert.All(eventos, a => Assert.DoesNotContain("secreto", a.Detalle ?? ""));
+        Assert.Equal("versión 2", eventos[2].Detalle);
+        Assert.Equal("versión 1 → 3", eventos[3].Detalle);
     }
 
     [Fact]
     public async Task No_se_puede_eliminar_un_paciente_que_tiene_expediente()
     {
         await CrearAsync();
-        var pacientes = new PacienteService(_t.Db);
+        var pacientes = new PacienteService(_t.Db, _t.Auditoria);
 
         await Assert.ThrowsAsync<ConflictException>(() => pacientes.EliminarAsync(_psi.Id, _pac.Id));
         Assert.True(await _t.Db.Pacientes.AnyAsync(p => p.Id == _pac.Id));

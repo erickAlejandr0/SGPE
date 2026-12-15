@@ -22,24 +22,37 @@ namespace Sgpe.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Sgpe.Domain.Entities.AccesoExpediente", b =>
+            modelBuilder.Entity("Sgpe.Domain.Entities.CasoElevado", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<string>("Accion")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)");
-
-                    b.Property<int?>("EntradaId")
                         .HasColumnType("integer");
 
-                    b.Property<DateTime>("Fecha")
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Asunto")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("Autogestionado")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("CerradoEn")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<int>("PacienteId")
                         .HasColumnType("integer");
@@ -47,11 +60,64 @@ namespace Sgpe.Infrastructure.Persistence.Migrations
                     b.Property<int>("PsicologoId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Resultado")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("ReunionEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Urgencia")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("PsicologoId", "Fecha");
+                    b.HasIndex("PacienteId");
 
-                    b.ToTable("Accesos");
+                    b.HasIndex("PsicologoId");
+
+                    b.HasIndex("Estado", "Urgencia");
+
+                    b.ToTable("Casos");
+                });
+
+            modelBuilder.Entity("Sgpe.Domain.Entities.CasoEvento", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActorId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CasoId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Texto")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CasoId", "Fecha");
+
+                    b.ToTable("CasoEventos");
                 });
 
             modelBuilder.Entity("Sgpe.Domain.Entities.Cita", b =>
@@ -195,6 +261,54 @@ namespace Sgpe.Infrastructure.Persistence.Migrations
                     b.ToTable("Versiones");
                 });
 
+            modelBuilder.Entity("Sgpe.Domain.Entities.EventoAuditoria", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<int?>("ActorId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Contexto")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Detalle")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("EntidadId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("EntidadTipo")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Ip")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Fecha");
+
+                    b.HasIndex("ActorId", "Fecha");
+
+                    b.ToTable("EventosAuditoria");
+                });
+
             modelBuilder.Entity("Sgpe.Domain.Entities.Expediente", b =>
                 {
                     b.Property<int>("Id")
@@ -279,13 +393,28 @@ namespace Sgpe.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("BloqueadoHasta")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreadoPor")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("DebeCambiarPassword")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<int>("IntentosFallidos")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -297,12 +426,48 @@ namespace Sgpe.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int>("Roles")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UltimoLoginEn")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique();
 
                     b.ToTable("Psicologos");
+                });
+
+            modelBuilder.Entity("Sgpe.Domain.Entities.CasoElevado", b =>
+                {
+                    b.HasOne("Sgpe.Domain.Entities.Paciente", "Paciente")
+                        .WithMany()
+                        .HasForeignKey("PacienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sgpe.Domain.Entities.Psicologo", "Psicologo")
+                        .WithMany()
+                        .HasForeignKey("PsicologoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Paciente");
+
+                    b.Navigation("Psicologo");
+                });
+
+            modelBuilder.Entity("Sgpe.Domain.Entities.CasoEvento", b =>
+                {
+                    b.HasOne("Sgpe.Domain.Entities.CasoElevado", "Caso")
+                        .WithMany("Eventos")
+                        .HasForeignKey("CasoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Caso");
                 });
 
             modelBuilder.Entity("Sgpe.Domain.Entities.Cita", b =>
@@ -381,6 +546,11 @@ namespace Sgpe.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Psicologo");
+                });
+
+            modelBuilder.Entity("Sgpe.Domain.Entities.CasoElevado", b =>
+                {
+                    b.Navigation("Eventos");
                 });
 
             modelBuilder.Entity("Sgpe.Domain.Entities.EntradaClinica", b =>

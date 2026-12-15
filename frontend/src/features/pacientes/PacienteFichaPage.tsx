@@ -5,6 +5,7 @@ import { citasApi } from '@/features/citas/api'
 import CitaFormModal from '@/features/citas/CitaFormModal'
 import { colorEstado } from '@/features/citas/estados'
 import type { Cita } from '@/features/citas/types'
+import ElevarCasoModal from '@/features/casos/ElevarCasoModal'
 import ExpedientePanel from '@/features/expediente/ExpedientePanel'
 import { ErrorMsg } from '@/shared/components/Modal'
 import { fmtFecha } from '@/shared/lib/fechas'
@@ -16,6 +17,7 @@ export default function PacienteFichaPage() {
   const id = Number(useParams().id)
   const [citaModal, setCitaModal] = useState<{ cita: Cita | null } | null>(null)
   const [editando, setEditando] = useState(false)
+  const [elevando, setElevando] = useState(false)
   const [ahora] = useState(() => new Date().toISOString())
 
   const paciente = useQuery({ queryKey: ['pacientes', 'ficha', id], queryFn: () => pacientesApi.obtener(id) })
@@ -84,6 +86,9 @@ export default function PacienteFichaPage() {
           <button className="btn-ghost" onClick={() => setEditando(true)}>
             Editar datos
           </button>
+          <button className="btn-ghost" onClick={() => setElevando(true)}>
+            Elevar caso
+          </button>
           <button className="btn-primary" onClick={() => setCitaModal({ cita: null })} disabled={!p.activo}>
             Nueva cita
           </button>
@@ -133,6 +138,9 @@ export default function PacienteFichaPage() {
 
       {citaModal && <CitaFormModal cita={citaModal.cita} pacienteId={p.id} onClose={() => setCitaModal(null)} />}
       {editando && <PacienteFormModal paciente={p} onClose={() => setEditando(false)} />}
+      {elevando && (
+        <ElevarCasoModal pacienteId={p.id} pacienteNombre={`${p.nombre} ${p.apellido}`} onClose={() => setElevando(false)} />
+      )}
     </div>
   )
 }

@@ -8,24 +8,16 @@ using Sgpe.Infrastructure.Persistence;
 
 namespace Sgpe.Api.Tests;
 
-public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
+[Collection(ApiCollection.Nombre)]
+public class ApiTests(ApiFactory factory)
 {
     private record Auth(string Token);
     private record Creado(int Id);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    /// <summary>Registra un psicólogo nuevo y devuelve un cliente ya autenticado.</summary>
-    private async Task<HttpClient> ClienteAutenticadoAsync()
-    {
-        var c = factory.CreateClient();
-        var email = $"{Guid.NewGuid():N}@test.com";
-        var res = await c.PostAsJsonAsync("/api/auth/register", new { nombre = "Dr. Test", email, password = "Clave1234!" });
-        res.EnsureSuccessStatusCode();
-        var auth = await res.Content.ReadFromJsonAsync<Auth>(Json);
-        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.Token);
-        return c;
-    }
+    /// <summary>Crea (con la directora) un psicólogo nuevo y devuelve un cliente ya autenticado.</summary>
+    private async Task<HttpClient> ClienteAutenticadoAsync() => (await Cuentas.NuevaCuentaAsync(factory)).Cliente;
 
     private static async Task<int> CrearPacienteAsync(HttpClient c, string nombre = "Ana")
     {
@@ -51,35 +43,33 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var c = factory.CreateClient();
 
-        foreach (var ruta in new[] { "/api/pacientes", "/api/citas", "/api/resumen", "/api/auth/me" })
+        foreach (var ruta in new[] { "/api/pacientes", "/api/citas", "/api/resumen", "/api/auth/me", "/api/admin/personal" })
             Assert.Equal(HttpStatusCode.Unauthorized, (await c.GetAsync(ruta)).StatusCode);
     }
 
     [Fact]
-    public async Task Login_con_clave_incorrecta_da_401_y_con_la_correcta_devuelve_token()
+    public async Task Login_con_clave_incorrecta_da_401_y_con_la_correcta_devuelve_token_y_roles()
     {
+        var cuenta = await Cuentas.NuevaCuentaAsync(factory);
         var c = factory.CreateClient();
-        var email = $"{Guid.NewGuid():N}@test.com";
-        await c.PostAsJsonAsync("/api/auth/register", new { nombre = "Dr. Test", email, password = "Clave1234!" });
 
-        var mal = await c.PostAsJsonAsync("/api/auth/login", new { email, password = "incorrecta" });
-        var bien = await c.PostAsJsonAsync("/api/auth/login", new { email, password = "Clave1234!" });
+        var mal = await c.PostAsJsonAsync("/api/auth/login", new { email = cuenta.Email, password = "incorrecta" });
+        var bien = await c.PostAsJsonAsync("/api/auth/login", new { email = cuenta.Email, password = Cuentas.Clave });
 
         Assert.Equal(HttpStatusCode.Unauthorized, mal.StatusCode);
         Assert.Equal(HttpStatusCode.OK, bien.StatusCode);
+        var perfil = (await bien.LeerAsync()).GetProperty("psicologo");
+        Assert.Equal("Psicologo", perfil.GetProperty("roles")[0].GetString());
+        Assert.False(perfil.GetProperty("debeCambiarPassword").GetBoolean());
     }
 
     [Fact]
-    public async Task Registro_duplicado_da_409_y_validacion_da_400()
+    public async Task El_registro_publico_ya_no_existe()
     {
-        var c = factory.CreateClient();
-        var email = $"{Guid.NewGuid():N}@test.com";
-        var cuerpo = new { nombre = "Dr. Test", email, password = "Clave1234!" };
-        await c.PostAsJsonAsync("/api/auth/register", cuerpo);
+        var res = await factory.CreateClient().PostAsJsonAsync("/api/auth/register",
+            new { nombre = "Intruso", email = $"{Guid.NewGuid():N}@test.com", password = "Clave1234!" });
 
-        Assert.Equal(HttpStatusCode.Conflict, (await c.PostAsJsonAsync("/api/auth/register", cuerpo)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest,
-            (await c.PostAsJsonAsync("/api/auth/register", new { nombre = "X", email = "no-es-correo", password = "123" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
     }
 
     [Fact]

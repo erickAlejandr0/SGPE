@@ -10,7 +10,7 @@ public class PacienteServiceTests : IDisposable
     private readonly TestDb _t = new();
     private readonly PacienteService _svc;
 
-    public PacienteServiceTests() => _svc = new PacienteService(_t.Db);
+    public PacienteServiceTests() => _svc = new PacienteService(_t.Db, _t.Auditoria);
     public void Dispose() => _t.Dispose();
 
     private static PacienteRequest Req(string nombre = "Ana", string apellido = "Lopez", string? email = null) =>
@@ -67,5 +67,27 @@ public class PacienteServiceTests : IDisposable
         await _svc.EliminarAsync(psi.Id, paciente.Id);
 
         Assert.Empty(_t.Db.Citas);
+    }
+
+    [Fact]
+    public async Task Crear_editar_y_eliminar_quedan_en_la_auditoria_con_contexto_e_ip()
+    {
+        var psi = _t.NuevoPsicologo();
+        _t.Contexto.Ip = "10.0.0.7";
+
+        var creado = await _svc.CrearAsync(psi.Id, new PacienteRequest("Ana", "Lopez", null, null, null, null));
+        await _svc.ActualizarAsync(psi.Id, creado.Id, new PacienteRequest("Ana", "Lopez Diaz", null, null, null, null));
+        await _svc.EliminarAsync(psi.Id, creado.Id);
+
+        var eventos = _t.Db.EventosAuditoria.OrderBy(e => e.Id).ToList();
+        Assert.Equal(["crear_paciente", "editar_paciente", "eliminar_paciente"], eventos.Select(e => e.Accion));
+        Assert.All(eventos, e =>
+        {
+            Assert.Equal(psi.Id, e.ActorId);
+            Assert.Equal("Paciente", e.EntidadTipo);
+            Assert.Equal(creado.Id, e.EntidadId);
+            Assert.Equal("psicologo", e.Contexto);
+            Assert.Equal("10.0.0.7", e.Ip);
+        });
     }
 }
