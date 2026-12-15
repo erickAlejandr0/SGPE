@@ -1,0 +1,15 @@
+# Blueprint de Render: crea el servicio web con un clic (plan gratuito).
+# La base de datos vive en Neon; pega su URL de conexión en DATABASE_URL cuando Render la pida.
+services:
+  - type: web
+    name: sgpe
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false            # la pides tú en el panel de Render (URL de Neon)
+      - key: Jwt__Key
+        generateValue: true    # Render genera una clave aleatoria segura
+      - key: Seed__Demo
+        value: "true"          # crea el usuario demo; ponlo en "false" para producción real
