@@ -2,7 +2,7 @@
 
 Aplicación full-stack para psicólogos: pacientes, citas, calendario semanal y historial de sesiones.
 
-**Funcionalidades:** login/registro con JWT · resumen del día · CRUD de pacientes con ficha e historial de sesiones ·
+**Funcionalidades:** login con JWT (las cuentas las crea la dirección) · resumen del día · CRUD de pacientes con ficha e historial de sesiones ·
 agenda de citas con **detección de choques de horario** · **calendario semanal** (clic para agendar, clic para editar) · notas de sesión.
 
 | Capa | Tecnología |
@@ -83,6 +83,8 @@ Las tablas se crean solas en el primer arranque.
 ### Cosas a saber
 - **El plan gratis de Render duerme** el servicio tras ~15 min sin tráfico; la primera visita tarda 30–50 s.
 - `Seed__Demo=true` crea el usuario demo (`demo@sgpe.com` / `Demo1234!`) con datos de ejemplo. Para uso real, ponlo en `false` en Render → Environment y borra ese usuario.
+- **Cuentas y roles**: no hay registro público. La directora crea las cuentas desde *Administración → Personal* y entrega la contraseña temporal (se muestra una sola vez; al entrar, la persona debe cambiarla). Los roles se suman (`Psicologo`, `Admin`): la directora es psicóloga (tiene sus propios pacientes) y además administradora.
+- `Admin__Email` y `Admin__Password` (≥ 10 caracteres, siempre juntas) crean la cuenta inicial de la directora al arrancar, **solo si ese correo no existe**; nunca promueven una cuenta existente. Quedan marcadas para cambiar la contraseña en el primer acceso. Pon ambas en Render → Environment **antes** de publicar la versión sin registro; las cuentas ya creadas siguen funcionando. `Admin__Nombre` es opcional.
 - `Jwt__Key` la genera Render; no la compartas ni la subas al repo.
 - `Expedientes__Key` (≥ 32 caracteres) cifra el contenido de los expedientes. Render la genera con el Blueprint; si creaste el servicio a mano, agrégala en Environment. **Guárdala en un lugar seguro y no la cambies**: sin ella no se puede leer lo ya guardado.
 - No guardes datos reales de pacientes en este despliegue gratuito sin revisar los requisitos legales de privacidad (datos de salud).
@@ -91,8 +93,9 @@ Las tablas se crean solas en el primer arranque.
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/api/auth/register` · `/api/auth/login` | Devuelve JWT |
-| GET | `/api/auth/me` | Usuario actual |
+| POST | `/api/auth/login` | Devuelve JWT (5 intentos fallidos bloquean la cuenta 15 min) |
+| POST | `/api/auth/cambiar-password` | Obligatorio con contraseña temporal; devuelve un JWT nuevo |
+| GET | `/api/auth/me` | Usuario actual, roles y si debe cambiar la contraseña |
 | GET/POST | `/api/pacientes` | Listar (`?q=`, `?soloActivos=`) / crear |
 | GET/PUT/DELETE | `/api/pacientes/{id}` | |
 | GET/POST | `/api/citas` | Listar (`?desde=&hasta=&pacienteId=`) / crear |
@@ -105,6 +108,20 @@ Las tablas se crean solas en el primer arranque.
 | POST | `/api/entradas/{id}/versiones/{n}/restaurar` | Crea una versión nueva con el contenido de la versión `n` |
 | GET | `/api/entradas/{id}/verificar` | Comprueba que el historial no fue alterado |
 | GET | `/api/resumen` | Datos del dashboard |
+| POST/GET | `/api/casos` · `/api/casos/{id}` · `/api/casos/{id}/notas` | El psicólogo eleva casos de sus pacientes a la dirección y sigue su trazabilidad |
 | GET | `/health` | Healthcheck |
+
+**Administración** (rol `Admin`, solo lectura salvo la gestión de personal y casos; **nunca contenido clínico**):
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET/POST | `/api/admin/personal` | Listar / crear cuenta (devuelve la contraseña temporal una vez) |
+| PUT | `/api/admin/personal/{id}` · `/{id}/roles` | Editar datos / cambiar roles |
+| PATCH | `/api/admin/personal/{id}/activo` | Activar o desactivar (corta el acceso al instante) |
+| POST | `/api/admin/personal/{id}/restablecer-password` | Nueva contraseña temporal |
+| GET | `/api/admin/personal/{id}/historial` | Cambios de la cuenta |
+| GET | `/api/admin/casos` · `/{id}` | Casos elevados (`?estado=&urgencia=&psicologoId=`); abrir uno deja constancia de «visto» |
+| POST | `/api/admin/casos/{id}/reunion` · `/estado` · `/cerrar` · `/notas` | Gestión del caso (con `revision` para evitar pisadas) |
+| GET | `/api/admin/resumen` · `/pacientes` · `/auditoria` | Cifras globales, pacientes (sin datos clínicos) y auditoría paginada por clave |
 
 Cada psicólogo solo accede a sus propios pacientes, citas y expedientes. Las escrituras del expediente llevan `revisionBase` (la revisión que el cliente vio); si cambió, responde 409. No existe borrado de entradas: se anulan.
