@@ -5,6 +5,7 @@ import { citasApi } from '@/features/citas/api'
 import CitaFormModal from '@/features/citas/CitaFormModal'
 import { colorEstado } from '@/features/citas/estados'
 import type { Cita } from '@/features/citas/types'
+import ExpedientePanel from '@/features/expediente/ExpedientePanel'
 import { ErrorMsg } from '@/shared/components/Modal'
 import { fmtFecha } from '@/shared/lib/fechas'
 import { edadDesde } from '@/shared/lib/semana'
@@ -103,6 +104,8 @@ export default function PacienteFichaPage() {
           <p className="text-base font-semibold text-brand-700">{proxima ? fmtFecha(proxima.inicio) : '—'}</p>
         </div>
       </div>
+
+      <ExpedientePanel pacienteId={p.id} />
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Historial de sesiones</h2>

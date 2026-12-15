@@ -1,12 +1,22 @@
 import type { ReactNode } from 'react'
 
-export default function Modal({ titulo, onClose, children }: { titulo: string; onClose: () => void; children: ReactNode }) {
+export default function Modal({
+  titulo,
+  onClose,
+  children,
+  ancho = 'max-w-lg',
+}: {
+  titulo: string
+  onClose: () => void
+  children: ReactNode
+  ancho?: string
+}) {
   return (
     <div
       className="fixed inset-0 z-10 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="card mt-10 w-full max-w-lg p-6">
+      <div className={`card mt-10 w-full ${ancho} p-6`}>
         <h2 className="mb-4 text-lg font-semibold">{titulo}</h2>
         {children}
       </div>
