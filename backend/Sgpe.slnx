@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sgpe.Api/Sgpe.Api.csproj" />
+    <Project Path="src/Sgpe.Application/Sgpe.Application.csproj" />
+    <Project Path="src/Sgpe.Domain/Sgpe.Domain.csproj" />
+    <Project Path="src/Sgpe.Infrastructure/Sgpe.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sgpe.Application.Tests/Sgpe.Application.Tests.csproj" />
+  </Folder>
+</Solution>
