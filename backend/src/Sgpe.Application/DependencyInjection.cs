@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditoria, AuditoriaService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IPersonalService, PersonalService>();
+        services.AddScoped<ICasoService, CasoService>();
         services.AddScoped<IPacienteService, PacienteService>();
         services.AddScoped<ICitaService, CitaService>();
         services.AddScoped<IResumenService, ResumenService>();
