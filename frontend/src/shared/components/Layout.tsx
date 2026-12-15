@@ -20,6 +20,9 @@ export default function Layout() {
             <NavLink to="/pacientes" className={link}>
               Pacientes
             </NavLink>
+            <NavLink to="/calendario" className={link}>
+              Calendario
+            </NavLink>
             <NavLink to="/citas" className={link}>
               Citas
             </NavLink>
