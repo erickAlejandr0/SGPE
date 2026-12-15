@@ -1,4 +1,5 @@
 using Sgpe.Api.Extensions;
+using Sgpe.Api.Middleware;
 using Sgpe.Application;
 using Sgpe.Infrastructure;
 using Sgpe.Infrastructure.Persistence;
@@ -46,6 +47,7 @@ app.UseStaticFiles();
 
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<CambioPasswordPendienteMiddleware>();
 app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));

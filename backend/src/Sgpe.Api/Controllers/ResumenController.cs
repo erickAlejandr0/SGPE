@@ -5,7 +5,7 @@ using Sgpe.Application.Services;
 
 namespace Sgpe.Api.Controllers;
 
-[Route("api/resumen"), Authorize]
+[Route("api/resumen"), Authorize(Roles = Politicas.Psicologo)]
 public class ResumenController(IResumenService resumen) : ApiControllerBase
 {
     [HttpGet]

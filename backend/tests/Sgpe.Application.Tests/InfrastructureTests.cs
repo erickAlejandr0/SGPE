@@ -45,4 +45,20 @@ public class InfrastructureTests
         Assert.Equal("42", token.Claims.First(c => c.Type == ClaimTypes.NameIdentifier || c.Type == "nameid").Value);
         Assert.InRange((r.ExpiraEn - DateTime.UtcNow).TotalMinutes, 118, 121);
     }
+
+    [Fact]
+    public void Jwt_lleva_un_claim_por_rol_y_la_marca_de_cambio_de_clave_pendiente()
+    {
+        var svc = new JwtTokenService(Options.Create(new JwtOptions { Key = new string('k', 40) }), TimeProvider.System);
+
+        var dir = new JwtSecurityTokenHandler().ReadJwtToken(svc.Crear(
+            new Psicologo { Id = 1, Nombre = "D", Email = "d@d.com", Roles = Rol.Psicologo | Rol.Admin, DebeCambiarPassword = true }).Token);
+        var normal = new JwtSecurityTokenHandler().ReadJwtToken(svc.Crear(
+            new Psicologo { Id = 2, Nombre = "P", Email = "p@p.com" }).Token);
+
+        Assert.Equal(["Psicologo", "Admin"], dir.Claims.Where(c => c.Type is "role" or ClaimTypes.Role).Select(c => c.Value));
+        Assert.Contains(dir.Claims, c => c.Type == "cpw" && c.Value == "1");
+        Assert.Equal(["Psicologo"], normal.Claims.Where(c => c.Type is "role" or ClaimTypes.Role).Select(c => c.Value));
+        Assert.DoesNotContain(normal.Claims, c => c.Type == "cpw");
+    }
 }

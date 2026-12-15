@@ -31,16 +31,25 @@ public class JwtTokenService(IOptions<JwtOptions> options, TimeProvider reloj) :
         var token = new JwtSecurityToken(
             issuer: _o.Issuer,
             audience: _o.Issuer,
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, p.Id.ToString()),
-                new Claim(ClaimTypes.Name, p.Nombre),
-                new Claim(ClaimTypes.Email, p.Email)
-            ],
+            claims: Claims(p),
             expires: expira,
             signingCredentials: creds);
 
         return new AuthResponse(new JwtSecurityTokenHandler().WriteToken(token), expira,
-            new PsicologoDto(p.Id, p.Nombre, p.Email));
+            PsicologoDto.De(p));
+    }
+
+    // Los roles viajan en el token solo como referencia: la API los vuelve a leer de la base de datos en cada petición.
+    private static List<Claim> Claims(Psicologo p)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, p.Id.ToString()),
+            new(ClaimTypes.Name, p.Nombre),
+            new(ClaimTypes.Email, p.Email)
+        };
+        claims.AddRange(p.Roles.Nombres().Select(r => new Claim(ClaimTypes.Role, r)));
+        if (p.DebeCambiarPassword) claims.Add(new Claim("cpw", "1"));
+        return claims;
     }
 }

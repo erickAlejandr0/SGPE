@@ -8,7 +8,8 @@ using Sgpe.Infrastructure.Persistence;
 
 namespace Sgpe.Api.Tests;
 
-public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
+[Collection(ApiCollection.Nombre)]
+public class ApiTests(ApiFactory factory)
 {
     private record Auth(string Token);
     private record Creado(int Id);

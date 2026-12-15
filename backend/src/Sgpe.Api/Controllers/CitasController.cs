@@ -5,7 +5,7 @@ using Sgpe.Application.Services;
 
 namespace Sgpe.Api.Controllers;
 
-[Route("api/citas"), Authorize]
+[Route("api/citas"), Authorize(Roles = Politicas.Psicologo)]
 public class CitasController(ICitaService citas) : ApiControllerBase
 {
     [HttpGet]
