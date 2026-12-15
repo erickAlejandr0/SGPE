@@ -17,6 +17,8 @@ public interface ICitaService
 
 public class CitaService(IAppDbContext db) : ICitaService
 {
+    private const int MaxDuracionMin = 480; // coincide con el [Range] de CitaRequest
+
     internal static CitaDto ToDto(Cita c) =>
         new(c.Id, c.PacienteId, c.Paciente is null ? "" : $"{c.Paciente.Nombre} {c.Paciente.Apellido}",
             DateTime.SpecifyKind(c.Inicio, DateTimeKind.Utc), c.DuracionMin, c.Estado.ToString(), c.Notas);
@@ -28,6 +30,26 @@ public class CitaService(IAppDbContext db) : ICitaService
     {
         if (!await db.Pacientes.AnyAsync(p => p.Id == pacienteId && p.PsicologoId == psicologoId, ct))
             throw new BusinessRuleException("El paciente no existe.");
+    }
+
+    /// <summary>Impide que dos citas no canceladas del mismo psicólogo se traslapen.</summary>
+    private async Task ValidarSolapeAsync(int psicologoId, DateTime inicio, int duracionMin, EstadoCita estado, int excluirId, CancellationToken ct)
+    {
+        if (estado == EstadoCita.Cancelada) return;
+
+        var fin = inicio.AddMinutes(duracionMin);
+        var desde = inicio.AddMinutes(-MaxDuracionMin);
+
+        // La ventana se filtra en SQL; el traslape exacto se resuelve en memoria (portable entre proveedores).
+        var candidatas = await db.Citas.AsNoTracking().Include(c => c.Paciente)
+            .Where(c => c.PsicologoId == psicologoId && c.Id != excluirId
+                        && c.Estado != EstadoCita.Cancelada && c.Inicio < fin && c.Inicio > desde)
+            .ToListAsync(ct);
+
+        var choque = candidatas.FirstOrDefault(c => c.Inicio.AddMinutes(c.DuracionMin) > inicio);
+        if (choque is not null)
+            throw new ConflictException(
+                $"Ese horario se cruza con otra cita ({choque.Paciente?.Nombre} {choque.Paciente?.Apellido}).");
     }
 
     public async Task<List<CitaDto>> ListarAsync(int psicologoId, DateTime? desde, DateTime? hasta, int? pacienteId, CancellationToken ct = default)
@@ -51,6 +73,7 @@ public class CitaService(IAppDbContext db) : ICitaService
     public async Task<CitaDto> CrearAsync(int psicologoId, CitaRequest req, CancellationToken ct = default)
     {
         await ValidarPacienteAsync(psicologoId, req.PacienteId, ct);
+        await ValidarSolapeAsync(psicologoId, Utc(req.Inicio), req.DuracionMin, req.Estado, 0, ct);
         var c = new Cita
         {
             PsicologoId = psicologoId,
@@ -70,6 +93,7 @@ public class CitaService(IAppDbContext db) : ICitaService
         var c = await db.Citas.FirstOrDefaultAsync(x => x.Id == id && x.PsicologoId == psicologoId, ct)
                 ?? throw new NotFoundException("La cita no existe.");
         await ValidarPacienteAsync(psicologoId, req.PacienteId, ct);
+        await ValidarSolapeAsync(psicologoId, Utc(req.Inicio), req.DuracionMin, req.Estado, id, ct);
 
         c.PacienteId = req.PacienteId;
         c.Inicio = Utc(req.Inicio);

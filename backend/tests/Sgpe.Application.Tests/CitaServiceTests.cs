@@ -67,4 +67,70 @@ public class CitaServiceTests : IDisposable
         await Assert.ThrowsAsync<NotFoundException>(() => _svc.ActualizarAsync(b.Id, cita.Id, Req(pacB.Id, DateTime.UtcNow)));
         await Assert.ThrowsAsync<NotFoundException>(() => _svc.EliminarAsync(b.Id, cita.Id));
     }
+
+    // ---- Choques de horario ----
+    private static readonly DateTime Base = new(2026, 5, 10, 10, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public async Task Crear_con_horario_traslapado_lanza_conflicto()
+    {
+        var psi = _t.NuevoPsicologo();
+        var pac = _t.NuevoPaciente(psi);
+        await _svc.CrearAsync(psi.Id, Req(pac.Id, Base)); // 10:00-10:50
+
+        await Assert.ThrowsAsync<ConflictException>(() => _svc.CrearAsync(psi.Id, Req(pac.Id, Base.AddMinutes(30))));
+        await Assert.ThrowsAsync<ConflictException>(() => _svc.CrearAsync(psi.Id, Req(pac.Id, Base.AddMinutes(-40))));
+        await Assert.ThrowsAsync<ConflictException>(() => _svc.CrearAsync(psi.Id, Req(pac.Id, Base)));
+        Assert.Single(_t.Db.Citas);
+    }
+
+    [Fact]
+    public async Task Citas_consecutivas_sin_traslape_se_permiten()
+    {
+        var psi = _t.NuevoPsicologo();
+        var pac = _t.NuevoPaciente(psi);
+        await _svc.CrearAsync(psi.Id, Req(pac.Id, Base));                       // 10:00-10:50
+
+        await _svc.CrearAsync(psi.Id, Req(pac.Id, Base.AddMinutes(50)));        // 10:50-11:40
+        await _svc.CrearAsync(psi.Id, Req(pac.Id, Base.AddMinutes(-50)));       // 09:10-10:00
+
+        Assert.Equal(3, _t.Db.Citas.Count());
+    }
+
+    [Fact]
+    public async Task Una_cita_cancelada_no_bloquea_el_horario()
+    {
+        var psi = _t.NuevoPsicologo();
+        var pac = _t.NuevoPaciente(psi);
+        await _svc.CrearAsync(psi.Id, new CitaRequest(pac.Id, Base, 50, EstadoCita.Cancelada, null));
+
+        await _svc.CrearAsync(psi.Id, Req(pac.Id, Base));
+
+        Assert.Equal(2, _t.Db.Citas.Count());
+    }
+
+    [Fact]
+    public async Task Otro_psicologo_puede_usar_el_mismo_horario()
+    {
+        var a = _t.NuevoPsicologo("a@test.com");
+        var b = _t.NuevoPsicologo("b@test.com");
+        await _svc.CrearAsync(a.Id, Req(_t.NuevoPaciente(a).Id, Base));
+
+        await _svc.CrearAsync(b.Id, Req(_t.NuevoPaciente(b).Id, Base));
+
+        Assert.Equal(2, _t.Db.Citas.Count());
+    }
+
+    [Fact]
+    public async Task Actualizar_una_cita_no_choca_consigo_misma_pero_si_con_otras()
+    {
+        var psi = _t.NuevoPsicologo();
+        var pac = _t.NuevoPaciente(psi);
+        var c1 = await _svc.CrearAsync(psi.Id, Req(pac.Id, Base));
+        await _svc.CrearAsync(psi.Id, Req(pac.Id, Base.AddHours(2)));
+
+        await _svc.ActualizarAsync(psi.Id, c1.Id, Req(pac.Id, Base.AddMinutes(10)));          // se mueve sobre sí misma
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            _svc.ActualizarAsync(psi.Id, c1.Id, Req(pac.Id, Base.AddHours(2).AddMinutes(20)))); // choca con la otra
+    }
 }
