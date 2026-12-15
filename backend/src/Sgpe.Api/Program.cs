@@ -13,7 +13,7 @@ builder.Services
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
     .AddJwtAuthentication(builder.Configuration)
-    .AddAuthRateLimiting()
+    .AddAuthRateLimiting(builder.Configuration)
     .AddApiServices();
 
 // En desarrollo el front usa el proxy de Vite; solo hace falta CORS si se define Cors:Origins.

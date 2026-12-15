@@ -30,13 +30,13 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>Limita intentos de login/registro por IP (fuerza bruta).</summary>
-    public static IServiceCollection AddAuthRateLimiting(this IServiceCollection services) =>
+    public static IServiceCollection AddAuthRateLimiting(this IServiceCollection services, IConfiguration config) =>
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = config.GetValue("RateLimit:AuthPorMinuto", 10), Window = TimeSpan.FromMinutes(1) }));
         });
 
     public static IServiceCollection AddApiServices(this IServiceCollection services)
