@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\ProyectoDS54WebApi.props" />
-</Project>

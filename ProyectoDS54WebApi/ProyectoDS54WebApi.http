@@ -1,6 +1,0 @@
-@ProyectoDS54WebApi_HostAddress = http://localhost:5224
-
-GET {{ProyectoDS54WebApi_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
