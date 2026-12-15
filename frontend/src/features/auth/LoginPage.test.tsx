@@ -1,17 +1,15 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderConProveedores } from '@/test/utils'
 import LoginPage from './LoginPage'
 
 const login = vi.fn()
-const registrar = vi.fn()
-vi.mock('./AuthContext', () => ({ useAuth: () => ({ login, registrar }) }))
+vi.mock('./AuthContext', () => ({ useAuth: () => ({ login }) }))
 
 describe('LoginPage', () => {
   beforeEach(() => {
     login.mockReset()
-    registrar.mockReset()
   })
 
   it('envía correo y contraseña al iniciar sesión', async () => {
@@ -36,17 +34,11 @@ describe('LoginPage', () => {
     expect(await screen.findByText('Correo o contraseña incorrectos.')).toBeInTheDocument()
   })
 
-  it('cambia al modo registro y pide el nombre', async () => {
-    registrar.mockResolvedValue(undefined)
+  it('ya no permite crear cuentas: el registro lo hace la dirección', () => {
     renderConProveedores(<LoginPage />)
+
+    expect(screen.queryByRole('button', { name: /crear/i })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Nombre completo')).not.toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Crear una cuenta' }))
-    await userEvent.type(screen.getByLabelText('Nombre completo'), 'Dra. Ana')
-    await userEvent.type(screen.getByLabelText('Correo'), 'ana@test.com')
-    await userEvent.type(screen.getByLabelText(/Contraseña/), 'Clave1234!')
-    await userEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }))
-
-    await waitFor(() => expect(registrar).toHaveBeenCalledWith('Dra. Ana', 'ana@test.com', 'Clave1234!'))
+    expect(screen.getByText(/La dirección crea las cuentas/)).toBeInTheDocument()
   })
 })

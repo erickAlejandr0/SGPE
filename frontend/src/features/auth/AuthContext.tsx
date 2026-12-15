@@ -8,7 +8,10 @@ interface AuthState {
   usuario: Psicologo | null
   cargando: boolean
   login: (email: string, password: string) => Promise<void>
-  registrar: (nombre: string, email: string, password: string) => Promise<void>
+  cambiarPassword: (actual: string, nueva: string) => Promise<void>
+  /** Los roles son aditivos: una cuenta puede ser psicóloga, administradora o ambas. */
+  esPsicologo: boolean
+  esAdmin: boolean
   salir: () => void
 }
 
@@ -50,7 +53,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cargando,
       salir,
       login: async (email, password) => aceptar(await authApi.login(email, password)),
-      registrar: async (nombre, email, password) => aceptar(await authApi.registrar(nombre, email, password)),
+      cambiarPassword: async (actual, nueva) => aceptar(await authApi.cambiarPassword(actual, nueva)),
+      esPsicologo: usuario?.roles.includes('Psicologo') ?? false,
+      esAdmin: usuario?.roles.includes('Admin') ?? false,
     }),
     [usuario, cargando, salir],
   )
