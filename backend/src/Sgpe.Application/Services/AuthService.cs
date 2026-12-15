@@ -8,7 +8,6 @@ namespace Sgpe.Application.Services;
 
 public interface IAuthService
 {
-    Task<AuthResponse> RegistrarAsync(RegisterRequest req, CancellationToken ct = default);
     Task<AuthResponse> LoginAsync(LoginRequest req, CancellationToken ct = default);
     Task<PsicologoDto> ObtenerAsync(int psicologoId, CancellationToken ct = default);
     Task<AuthResponse> CambiarPasswordAsync(int psicologoId, CambiarPasswordRequest req, CancellationToken ct = default);
@@ -18,18 +17,6 @@ public class AuthService(IAppDbContext db, IPasswordHasher hasher, ITokenService
 {
     public const int MaxIntentosFallidos = 5;
     public static readonly TimeSpan DuracionBloqueo = TimeSpan.FromMinutes(15);
-
-    public async Task<AuthResponse> RegistrarAsync(RegisterRequest req, CancellationToken ct = default)
-    {
-        var email = req.Email.Trim().ToLowerInvariant();
-        if (await db.Psicologos.AnyAsync(p => p.Email == email, ct))
-            throw new ConflictException("Ese correo ya está registrado.");
-
-        var psi = new Psicologo { Nombre = req.Nombre.Trim(), Email = email, PasswordHash = hasher.Hash(req.Password) };
-        db.Psicologos.Add(psi);
-        await db.SaveChangesAsync(ct);
-        return tokens.Crear(psi);
-    }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest req, CancellationToken ct = default)
     {

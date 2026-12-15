@@ -14,17 +14,12 @@ namespace Sgpe.Api.Tests;
 public class SeguridadApiTests(ApiFactory factory)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private const string Clave = "Clave1234!";
+    private const string Clave = Cuentas.Clave;
 
     private async Task<(HttpClient Cliente, string Email, int Id)> NuevaCuentaAsync()
     {
-        var c = factory.CreateClient();
-        var email = $"{Guid.NewGuid():N}@test.com";
-        var res = await c.PostAsJsonAsync("/api/auth/register", new { nombre = "Dr. Test", email, password = Clave });
-        res.EnsureSuccessStatusCode();
-        var cuerpo = await res.Content.ReadFromJsonAsync<JsonElement>(Json);
-        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", cuerpo.GetProperty("token").GetString());
-        return (c, email, cuerpo.GetProperty("psicologo").GetProperty("id").GetInt32());
+        var cuenta = await Cuentas.NuevaCuentaAsync(factory);
+        return (cuenta.Cliente, cuenta.Email, cuenta.Id);
     }
 
     private async Task CambiarAsync(int id, Action<Psicologo> cambio)
@@ -118,9 +113,11 @@ public class SeguridadApiTests(ApiFactory factory)
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var acciones = await db.EventosAuditoria.Where(e => e.ActorId == id).OrderBy(e => e.Id).Select(e => e.Accion).ToListAsync();
+        var eventos = await db.EventosAuditoria.Where(e => e.ActorId == id).OrderBy(e => e.Id).ToListAsync();
 
-        Assert.Equal(["login_fallido", "login_ok"], acciones);
-        Assert.All(await db.EventosAuditoria.Where(e => e.ActorId == id).ToListAsync(), e => Assert.Equal("anonimo", e.Contexto));
+        // Alta (login con la temporal + cambio de clave) y luego los dos intentos de esta prueba.
+        Assert.Equal(["login_ok", "cambiar_password", "login_fallido", "login_ok"], eventos.Select(e => e.Accion));
+        Assert.Equal("anonimo", eventos[0].Contexto);   // el login aún no tiene sesión
+        Assert.Equal("psicologo", eventos[1].Contexto); // el cambio de clave ya va autenticado
     }
 }

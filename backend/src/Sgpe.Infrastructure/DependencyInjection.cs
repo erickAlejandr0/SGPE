@@ -31,6 +31,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ICifradorExpediente, AesGcmCifrador>();
+        services.AddSingleton<IPasswordGenerator, PasswordGenerator>();
         services.AddSingleton<ITokenService, JwtTokenService>();
         return services;
     }

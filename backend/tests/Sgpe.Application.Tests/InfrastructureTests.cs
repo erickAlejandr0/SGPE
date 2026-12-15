@@ -61,4 +61,21 @@ public class InfrastructureTests
         Assert.Equal(["Psicologo"], normal.Claims.Where(c => c.Type is "role" or ClaimTypes.Role).Select(c => c.Value));
         Assert.DoesNotContain(normal.Claims, c => c.Type == "cpw");
     }
+
+    [Fact]
+    public void El_generador_de_contrasenas_temporales_produce_claves_largas_variadas_y_sin_caracteres_ambiguos()
+    {
+        var g = new PasswordGenerator();
+        var claves = Enumerable.Range(0, 200).Select(_ => g.Generar()).ToList();
+
+        Assert.All(claves, c =>
+        {
+            Assert.Equal(16, c.Length);
+            Assert.Contains(c, char.IsUpper);
+            Assert.Contains(c, char.IsLower);
+            Assert.Contains(c, char.IsDigit);
+            Assert.DoesNotContain(c, ch => "0O1lI".Contains(ch));
+        });
+        Assert.Equal(200, claves.Distinct().Count());
+    }
 }

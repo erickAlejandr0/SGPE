@@ -7,6 +7,10 @@ namespace Sgpe.Api.Tests;
 /// <summary>Levanta la API real contra un PostgreSQL efímero en Docker (aplica las migraciones reales).</summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    /// <summary>Cuenta de la directora que siembra la API al arrancar (Admin__Email / Admin__Password).</summary>
+    public const string AdminEmail = "directora@test.com";
+    public const string AdminPasswordTemporal = "Temporal-Directora-1";
+
     private readonly PostgreSqlContainer _pg = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
     public async Task InitializeAsync()
@@ -19,6 +23,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Environment.SetEnvironmentVariable("Jwt__Key", "clave-de-pruebas-de-integracion-0123456789-abcdef");
         Environment.SetEnvironmentVariable("Expedientes__Key", "clave-expedientes-pruebas-integracion-0123456789");
         Environment.SetEnvironmentVariable("RateLimit__AuthPorMinuto", "1000"); // cada prueba registra su propio usuario
+        Environment.SetEnvironmentVariable("Admin__Email", AdminEmail);
+        Environment.SetEnvironmentVariable("Admin__Password", AdminPasswordTemporal);
         Environment.SetEnvironmentVariable("Seed__Demo", "false");
     }
 

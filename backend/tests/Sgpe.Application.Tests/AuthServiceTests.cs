@@ -28,29 +28,9 @@ public class AuthServiceTests : IDisposable
     public void Dispose() => _t.Dispose();
 
     [Fact]
-    public async Task Registrar_crea_psicologo_con_hash_y_devuelve_token()
-    {
-        var r = await _svc.RegistrarAsync(new RegisterRequest("Dra. Ana", "  ANA@Test.com ", "Clave1234"));
-
-        Assert.False(string.IsNullOrEmpty(r.Token));
-        Assert.Equal("ana@test.com", r.Psicologo.Email);
-        var guardado = _t.Db.Psicologos.Single();
-        Assert.NotEqual("Clave1234", guardado.PasswordHash);
-    }
-
-    [Fact]
-    public async Task Registrar_con_correo_repetido_lanza_conflicto_sin_importar_mayusculas()
-    {
-        await _svc.RegistrarAsync(new RegisterRequest("A", "ana@test.com", "Clave1234"));
-
-        await Assert.ThrowsAsync<ConflictException>(() =>
-            _svc.RegistrarAsync(new RegisterRequest("B", "ANA@test.com", "Otra12345")));
-    }
-
-    [Fact]
     public async Task Login_correcto_devuelve_token()
     {
-        await _svc.RegistrarAsync(new RegisterRequest("A", "ana@test.com", "Clave1234"));
+        _t.NuevoPsicologo("ana@test.com");
 
         var r = await _svc.LoginAsync(new LoginRequest("ana@test.com", "Clave1234"));
 
@@ -62,7 +42,7 @@ public class AuthServiceTests : IDisposable
     [InlineData("nadie@test.com", "Clave1234")]
     public async Task Login_con_credenciales_invalidas_lanza_no_autorizado(string email, string pass)
     {
-        await _svc.RegistrarAsync(new RegisterRequest("A", "ana@test.com", "Clave1234"));
+        _t.NuevoPsicologo("ana@test.com");
 
         await Assert.ThrowsAsync<UnauthorizedAppException>(() => _svc.LoginAsync(new LoginRequest(email, pass)));
     }
@@ -72,7 +52,7 @@ public class AuthServiceTests : IDisposable
     [Fact]
     public async Task Cinco_intentos_fallidos_bloquean_la_cuenta_aunque_luego_se_acierte_la_clave()
     {
-        await _svc.RegistrarAsync(new RegisterRequest("A", "ana@test.com", "Clave1234"));
+        _t.NuevoPsicologo("ana@test.com");
 
         for (var i = 0; i < AuthService.MaxIntentosFallidos; i++)
             await Assert.ThrowsAsync<UnauthorizedAppException>(() => FallarLoginAsync());
@@ -85,7 +65,7 @@ public class AuthServiceTests : IDisposable
     [Fact]
     public async Task El_bloqueo_termina_a_los_15_minutos_y_el_contador_se_reinicia()
     {
-        await _svc.RegistrarAsync(new RegisterRequest("A", "ana@test.com", "Clave1234"));
+        _t.NuevoPsicologo("ana@test.com");
         for (var i = 0; i < AuthService.MaxIntentosFallidos; i++)
             await Assert.ThrowsAsync<UnauthorizedAppException>(() => FallarLoginAsync());
 
@@ -101,7 +81,7 @@ public class AuthServiceTests : IDisposable
     [Fact]
     public async Task Un_login_correcto_reinicia_los_intentos_y_guarda_el_ultimo_acceso()
     {
-        await _svc.RegistrarAsync(new RegisterRequest("A", "ana@test.com", "Clave1234"));
+        _t.NuevoPsicologo("ana@test.com");
         await Assert.ThrowsAsync<UnauthorizedAppException>(() => FallarLoginAsync());
         await Assert.ThrowsAsync<UnauthorizedAppException>(() => FallarLoginAsync());
 
@@ -115,7 +95,7 @@ public class AuthServiceTests : IDisposable
     [Fact]
     public async Task Una_cuenta_desactivada_no_puede_entrar_ni_con_la_clave_correcta()
     {
-        await _svc.RegistrarAsync(new RegisterRequest("A", "ana@test.com", "Clave1234"));
+        _t.NuevoPsicologo("ana@test.com");
         (await _t.Db.Psicologos.SingleAsync()).Activo = false;
         await _t.Db.SaveChangesAsync();
 
@@ -127,7 +107,7 @@ public class AuthServiceTests : IDisposable
     [Fact]
     public async Task Los_accesos_fallidos_bloqueos_y_exitosos_quedan_auditados_sin_guardar_la_clave()
     {
-        await _svc.RegistrarAsync(new RegisterRequest("A", "ana@test.com", "Clave1234"));
+        _t.NuevoPsicologo("ana@test.com");
         await Assert.ThrowsAsync<UnauthorizedAppException>(() => _svc.LoginAsync(new LoginRequest("nadie@test.com", "x")));
         for (var i = 0; i < AuthService.MaxIntentosFallidos; i++)
             await Assert.ThrowsAsync<UnauthorizedAppException>(() => FallarLoginAsync("claveSecretaMala"));
@@ -147,7 +127,7 @@ public class AuthServiceTests : IDisposable
     [Fact]
     public async Task Cambiar_password_valida_la_actual_apaga_la_marca_y_permite_entrar_con_la_nueva()
     {
-        await _svc.RegistrarAsync(new RegisterRequest("A", "ana@test.com", "Clave1234"));
+        _t.NuevoPsicologo("ana@test.com");
         var cuenta = await _t.Db.Psicologos.SingleAsync();
         cuenta.DebeCambiarPassword = true;
         await _t.Db.SaveChangesAsync();
@@ -169,7 +149,7 @@ public class AuthServiceTests : IDisposable
     [Fact]
     public async Task El_perfil_y_el_token_reflejan_los_roles_y_el_cambio_pendiente()
     {
-        await _svc.RegistrarAsync(new RegisterRequest("A", "ana@test.com", "Clave1234"));
+        _t.NuevoPsicologo("ana@test.com");
         var cuenta = await _t.Db.Psicologos.SingleAsync();
         cuenta.Roles = Rol.Psicologo | Rol.Admin;
         cuenta.DebeCambiarPassword = true;

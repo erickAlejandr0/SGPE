@@ -8,11 +8,6 @@ public record LoginRequest(
     [Required, EmailAddress] string Email,
     [Required] string Password);
 
-public record RegisterRequest(
-    [Required, StringLength(120, MinimumLength = 2)] string Nombre,
-    [Required, EmailAddress, StringLength(200)] string Email,
-    [Required, StringLength(100, MinimumLength = 8)] string Password);
-
 public record PsicologoDto(int Id, string Nombre, string Email, string[] Roles, bool DebeCambiarPassword)
 {
     public static PsicologoDto De(Psicologo p) => new(p.Id, p.Nombre, p.Email, p.Roles.Nombres(), p.DebeCambiarPassword);
