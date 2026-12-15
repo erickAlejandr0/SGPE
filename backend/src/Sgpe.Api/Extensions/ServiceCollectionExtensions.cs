@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Sgpe.Api.Middleware;
+using Sgpe.Application.Abstractions;
 using Sgpe.Infrastructure.Security;
 
 namespace Sgpe.Api.Extensions;
@@ -43,6 +44,8 @@ public static class ServiceCollectionExtensions
     {
         services.AddControllers()
             .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        services.AddHttpContextAccessor();
+        services.AddScoped<IContextoSolicitud, ContextoSolicitud>();
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();
         services.AddOpenApi();

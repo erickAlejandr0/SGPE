@@ -15,7 +15,7 @@ public interface IPacienteService
     Task EliminarAsync(int psicologoId, int id, CancellationToken ct = default);
 }
 
-public class PacienteService(IAppDbContext db) : IPacienteService
+public class PacienteService(IAppDbContext db, IAuditoria auditoria) : IPacienteService
 {
     private static PacienteDto ToDto(Paciente p) =>
         new(p.Id, p.Nombre, p.Apellido, p.Email, p.Telefono, p.FechaNacimiento, p.Motivo, p.Activo);
@@ -58,6 +58,8 @@ public class PacienteService(IAppDbContext db) : IPacienteService
         Aplicar(p, req);
         db.Pacientes.Add(p);
         await db.SaveChangesAsync(ct);
+        auditoria.Registrar(psicologoId, "crear_paciente", "Paciente", p.Id);
+        await db.SaveChangesAsync(ct);
         return ToDto(p);
     }
 
@@ -65,6 +67,7 @@ public class PacienteService(IAppDbContext db) : IPacienteService
     {
         var p = await BuscarAsync(psicologoId, id, ct) ?? throw new NotFoundException("El paciente no existe.");
         Aplicar(p, req);
+        auditoria.Registrar(psicologoId, "editar_paciente", "Paciente", p.Id);
         await db.SaveChangesAsync(ct);
         return ToDto(p);
     }
@@ -72,8 +75,9 @@ public class PacienteService(IAppDbContext db) : IPacienteService
     public async Task EliminarAsync(int psicologoId, int id, CancellationToken ct = default)
     {
         var p = await BuscarAsync(psicologoId, id, ct) ?? throw new NotFoundException("El paciente no existe.");
-        if (await db.Expedientes.AnyAsync(x => x.PacienteId == id, ct))
-            throw new ConflictException("El paciente tiene expediente clínico y no puede eliminarse; márcalo como inactivo.");
+        if (await db.Expedientes.AnyAsync(x => x.PacienteId == id, ct) || await db.Casos.AnyAsync(x => x.PacienteId == id, ct))
+            throw new ConflictException("El paciente tiene expediente clínico o casos registrados y no puede eliminarse; márcalo como inactivo.");
+        auditoria.Registrar(psicologoId, "eliminar_paciente", "Paciente", p.Id);
         db.Pacientes.Remove(p); // sus citas se eliminan en cascada
         await db.SaveChangesAsync(ct);
     }

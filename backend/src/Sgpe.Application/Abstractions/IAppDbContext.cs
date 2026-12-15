@@ -12,7 +12,9 @@ public interface IAppDbContext
     DbSet<Expediente> Expedientes { get; }
     DbSet<EntradaClinica> Entradas { get; }
     DbSet<EntradaVersion> Versiones { get; }
-    DbSet<AccesoExpediente> Accesos { get; }
+    DbSet<EventoAuditoria> EventosAuditoria { get; }
+    DbSet<CasoElevado> Casos { get; }
+    DbSet<CasoEvento> CasoEventos { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

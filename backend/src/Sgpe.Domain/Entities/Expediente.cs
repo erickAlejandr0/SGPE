@@ -78,14 +78,3 @@ public class EntradaVersion
     public string Hash { get; set; } = "";
     public string? HashAnterior { get; set; }
 }
-
-/// <summary>Registro de lecturas del expediente (las escrituras ya quedan en las versiones).</summary>
-public class AccesoExpediente
-{
-    public long Id { get; set; }
-    public int PsicologoId { get; set; }
-    public int PacienteId { get; set; }
-    public int? EntradaId { get; set; }
-    public string Accion { get; set; } = "";
-    public DateTime Fecha { get; set; }
-}

@@ -23,7 +23,18 @@ if (origins is { Length: > 0 })
 
 var app = builder.Build();
 
-await app.Services.InicializarBaseDeDatosAsync(app.Configuration.GetValue<bool>("Seed:Demo"));
+// Cuenta inicial de la directora: Admin__Email + Admin__Password (mínimo 10 caracteres, se cambia en el primer ingreso).
+var adminEmail = app.Configuration["Admin:Email"];
+var adminPassword = app.Configuration["Admin:Password"];
+AdminInicial? admin = null;
+if (!string.IsNullOrWhiteSpace(adminEmail) || !string.IsNullOrWhiteSpace(adminPassword))
+{
+    if (string.IsNullOrWhiteSpace(adminEmail) || adminPassword is not { Length: >= 10 })
+        throw new InvalidOperationException("Admin:Email y Admin:Password (mínimo 10 caracteres) deben definirse juntos.");
+    admin = new AdminInicial(adminEmail.Trim(), adminPassword, app.Configuration["Admin:Nombre"] ?? "Dirección");
+}
+
+await app.Services.InicializarBaseDeDatosAsync(app.Configuration.GetValue<bool>("Seed:Demo"), admin);
 
 app.UseExceptionHandler();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();

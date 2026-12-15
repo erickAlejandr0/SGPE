@@ -48,12 +48,3 @@ public class EntradaVersionConfiguration : IEntityTypeConfiguration<EntradaVersi
         e.HasIndex(x => new { x.EntradaId, x.Numero }).IsUnique();
     }
 }
-
-public class AccesoExpedienteConfiguration : IEntityTypeConfiguration<AccesoExpediente>
-{
-    public void Configure(EntityTypeBuilder<AccesoExpediente> e)
-    {
-        e.Property(x => x.Accion).HasMaxLength(40).IsRequired();
-        e.HasIndex(x => new { x.PsicologoId, x.Fecha });
-    }
-}
