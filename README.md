@@ -84,6 +84,7 @@ Las tablas se crean solas en el primer arranque.
 - **El plan gratis de Render duerme** el servicio tras ~15 min sin tráfico; la primera visita tarda 30–50 s.
 - `Seed__Demo=true` crea el usuario demo (`demo@sgpe.com` / `Demo1234!`) con datos de ejemplo. Para uso real, ponlo en `false` en Render → Environment y borra ese usuario.
 - `Jwt__Key` la genera Render; no la compartas ni la subas al repo.
+- `Expedientes__Key` (≥ 32 caracteres) cifra el contenido de los expedientes. Render la genera con el Blueprint; si creaste el servicio a mano, agrégala en Environment. **Guárdala en un lugar seguro y no la cambies**: sin ella no se puede leer lo ya guardado.
 - No guardes datos reales de pacientes en este despliegue gratuito sin revisar los requisitos legales de privacidad (datos de salud).
 
 ## API
@@ -96,7 +97,14 @@ Las tablas se crean solas en el primer arranque.
 | GET/PUT/DELETE | `/api/pacientes/{id}` | |
 | GET/POST | `/api/citas` | Listar (`?desde=&hasta=&pacienteId=`) / crear |
 | GET/PUT/DELETE | `/api/citas/{id}` | |
+| GET | `/api/pacientes/{id}/expediente` | Entradas del expediente (versión vigente de cada una) |
+| POST | `/api/pacientes/{id}/expediente/entradas` | Crear entrada (queda en borrador) |
+| GET/PUT | `/api/entradas/{id}` | Leer / editar borrador, o corregir una firmada (versión nueva, con `motivo`) |
+| POST | `/api/entradas/{id}/firmar` · `/anular` | Firmar el borrador / anular con motivo |
+| GET | `/api/entradas/{id}/versiones` · `/versiones/{n}` | Historial completo |
+| POST | `/api/entradas/{id}/versiones/{n}/restaurar` | Crea una versión nueva con el contenido de la versión `n` |
+| GET | `/api/entradas/{id}/verificar` | Comprueba que el historial no fue alterado |
 | GET | `/api/resumen` | Datos del dashboard |
 | GET | `/health` | Healthcheck |
 
-Cada psicólogo solo accede a sus propios pacientes y citas.
+Cada psicólogo solo accede a sus propios pacientes, citas y expedientes. Las escrituras del expediente llevan `revisionBase` (la revisión que el cliente vio); si cambió, responde 409. No existe borrado de entradas: se anulan.

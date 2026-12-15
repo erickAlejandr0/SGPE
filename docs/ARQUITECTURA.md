@@ -42,6 +42,8 @@ La dependencia siempre apunta hacia adentro: el dominio no conoce a nadie.
 - **Errores**: los servicios lanzan `NotFoundException`, `ConflictException`, `BusinessRuleException` o `UnauthorizedAppException`; `GlobalExceptionHandler` los convierte en `ProblemDetails` (404/409/400/401).
 - **Multi-tenant por psicólogo**: cada método de servicio recibe el `psicologoId` del JWT y filtra por él, de modo que un psicólogo nunca ve datos de otro.
 - **Choques de horario**: `CitaService` rechaza (409) una cita no cancelada que se traslape con otra del mismo psicólogo; las canceladas no bloquean y las consecutivas sin traslape se permiten.
+- **Expediente clínico con versiones inmutables** (`ExpedienteService`): una entrada nace en *Borrador* (se edita en el sitio), al *Firmarla* se congela y cada corrección agrega una versión nueva con motivo obligatorio. Las versiones solo se agregan: restaurar crea una versión nueva y no existe el borrado (se *anula* con motivo). Un paciente con expediente no se puede eliminar, solo desactivar.
+- **Integridad y privacidad del expediente**: el contenido se cifra en reposo (AES-256-GCM, `Expedientes:Key`) y cada versión lleva un HMAC-SHA256 encadenado con el de la anterior, de modo que `GET /api/entradas/{id}/verificar` detecta contenido alterado, motivos reescritos o versiones borradas directamente en la base de datos. Las lecturas se registran en `AccesosExpediente`. La concurrencia es optimista: `Revision` es token de concurrencia y el cliente la devuelve como `revisionBase`.
 - **Fechas**: las citas se guardan y viajan en UTC; el navegador las muestra en su zona horaria.
 - **Paquetes**: versiones centralizadas en `backend/Directory.Packages.props`.
 - **Migraciones**: viven en `Infrastructure/Persistence/Migrations` y se aplican al arrancar.
@@ -53,6 +55,7 @@ frontend/src/
 ├── app/            enrutado y rutas protegidas
 ├── features/
 │   ├── auth/       AuthContext, LoginPage, api, types
+│   ├── expediente/ ExpedientePanel, EntradaFormModal, VersionesModal, diff.ts, api, types
 │   ├── pacientes/  PacientesPage, PacienteFichaPage, PacienteFormModal, api, types
 │   ├── citas/      CitasPage, CalendarioPage, CitaFormModal, api, types
 │   └── dashboard/  DashboardPage, api, types
@@ -70,7 +73,7 @@ El alias `@/` apunta a `src/`.
 
 | Nivel | Herramienta | Qué cubre |
 |---|---|---|
-| Unitarias (backend) | xUnit + SQLite en memoria | Reglas de negocio de los servicios: aislamiento entre psicólogos, choques de horario, cascada, resumen |
+| Unitarias (backend) | xUnit + SQLite en memoria | Reglas de negocio de los servicios: aislamiento entre psicólogos, choques de horario, cascada, resumen, expediente (firma, versiones, restauración, cadena de hashes, cifrado) |
 | Integración (backend) | xUnit + `WebApplicationFactory` + Testcontainers | HTTP real: autenticación, códigos de estado, serialización, migraciones sobre PostgreSQL |
 | Unitarias (frontend) | Vitest + Testing Library | Cliente HTTP, utilidades del calendario, formularios y páginas con la API simulada |
 | End-to-end | Playwright | Flujo completo en el navegador contra la app dockerizada |
